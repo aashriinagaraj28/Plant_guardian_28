@@ -1,0 +1,17 @@
+{% extends "_auth_base.html" %}{% block title %}Sign in · Plant Guardian{% endblock %}
+{% block content %}
+<h2>Sign in</h2>
+<form method="post" class="form-stack" data-busy>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Email<input type="email" name="email" autocomplete="email" required autofocus></label>
+  <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+  <button class="btn btn-primary full" type="submit">Sign in</button>
+</form>
+<p class="auth-alt">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+<div class="auth-divider"><span>or</span></div>
+<form method="post" action="{{ url_for('guest') }}" data-busy>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="btn btn-outline full" type="submit">Explore a demo garden</button>
+  <p class="muted center">No sign-up. Sample plants are added for you.</p>
+</form>
+{% endblock %}

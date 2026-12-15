@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Scan result · Plant Guardian{% endblock %}
+{% block content %}
+{% set d = rec.details %}
+<div class="page-heading"><div><a class="back-link" href="{% if rec.plant_id %}{{ url_for('plant_detail', plant_id=rec.plant_id) }}{% else %}{{ url_for('detection') }}{% endif %}">← Back</a><h1>Scan result{% if rec.plant_name %}: {{ rec.plant_name }}{% endif %}</h1><p>{{ rec.created_at|pretty_date }}</p></div>
+  <div class="heading-actions"><a class="btn btn-outline" href="{{ url_for('detection', plant=rec.plant_id or '') }}">Scan again</a></div></div>
+<div class="panel">
+  <div class="result-grid wide">
+    <div>
+      {% if rec.image_path %}
+      <figure class="result-fig"><img class="result-image" src="{{ rec.image_path|img }}" alt="Your photo"><figcaption>Your photo</figcaption></figure>
+      {% if rec.map_path %}<figure class="result-fig"><img class="result-image" src="{{ rec.map_path|img }}" alt="Colour map: green, yellow and brown areas the scanner counted"><figcaption>What the scanner counted: <span class="key g"></span>green <span class="key y"></span>yellow <span class="key b"></span>brown</figcaption></figure>{% endif %}
+      {% else %}<div class="empty-state">Demo scan. No photo stored.</div>{% endif %}
+    </div>
+    <div>
+      <div class="score-large {{ rec.score|score_class }}">{{ rec.score }}<small>/100</small></div>
+      <h2 class="result-title">{{ rec.condition_label }}</h2>
+      <p class="chips"><span class="risk-chip">Confidence: {{ rec.confidence }}</span>{% if d.coverage %}<span class="risk-chip">Leaves cover {{ d.coverage }}% of photo</span>{% endif %}</p>
+      {% if d.ratios %}
+      <div class="metric-bars">
+        {% for label, key, cls in [('Green','green','g'),('Yellow','yellow','y'),('Brown','brown','b')] %}
+        <div><div class="bar-label"><span>{{ label }}</span><b>{{ d.ratios[key] }}%</b></div><div class="bar-track"><i class="bar-{{ cls }}" style="width:{{ d.ratios[key] }}%"></i></div></div>{% endfor %}
+        <small class="muted">Share of the leaf colour found in the photo.</small>
+      </div>{% endif %}
+      {% if d.quality %}<div class="notice"><b>About this photo</b><ul>{% for q in d.quality %}<li>{{ q }}</li>{% endfor %}</ul></div>{% endif %}
+    </div>
+  </div>
+</div>
+<div class="two-col align-start">
+  <div class="panel"><h3>What was seen</h3>
+    <ul class="obs-list">{% for o in d.observations %}<li class="obs {{ o.level }}"><b>{{ o.title }}</b><span>{{ o.detail }}</span></li>{% endfor %}</ul></div>
+  <div class="panel soft-panel"><h3>What to check next</h3>
+    <ul class="check-list">{% for s in d.steps %}<li>{{ s }}</li>{% endfor %}</ul>
+    <p class="disclaimer">This is a colour reading, not a diagnosis. If the plant is declining quickly, check roots, pests and the soil, or ask a local nursery.</p></div>
+</div>
+<form method="post" action="{{ url_for('scan_delete', scan_id=rec.id) }}" data-confirm="Delete this scan and its photos?">{{ csrf_field }}<button class="delete-link" type="submit">Delete this scan</button></form>
+{% endblock %}

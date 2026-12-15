@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Account · Plant Guardian{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Account</h1><p>{% if current_user.is_guest %}You are using a demo garden.{% else %}{{ current_user.email }}{% endif %}</p></div></div>
+{% if current_user.is_guest %}
+<div class="panel"><h3>Keep your plants</h3><p class="muted">Demo gardens are deleted after a few days. <a href="{{ url_for('register') }}">Create an account</a> to start your own garden, or export this one below.</p></div>
+{% else %}
+<div class="two-col align-start">
+  <div class="panel"><h3>Profile</h3>
+    <form method="post" class="form-stack" data-busy>{{ csrf_field }}<input type="hidden" name="action" value="profile">
+      <label>Name<input name="name" value="{{ current_user.name }}" maxlength="60" required></label>
+      <button class="btn btn-primary" type="submit">Save name</button></form></div>
+  <div class="panel"><h3>Change password</h3>
+    <form method="post" class="form-stack" data-busy>{{ csrf_field }}<input type="hidden" name="action" value="password">
+      <label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
+      <label>New password <span class="optional">At least 8 characters</span><input type="password" name="new_password" minlength="8" autocomplete="new-password" required></label>
+      <button class="btn btn-primary" type="submit">Change password</button></form></div>
+</div>
+{% endif %}
+<div class="panel"><h3>Your data</h3><p class="muted">Download everything you have saved: plants, scans, watering logs, recovery checks and vacation plans.</p>
+  <a class="btn btn-outline" href="{{ url_for('export_json') }}">Download all data (JSON)</a> <a class="btn btn-outline" href="{{ url_for('export_csv') }}">Download plant list (CSV)</a></div>
+<div class="panel danger-zone"><h3>Delete account</h3><p class="muted">This permanently deletes your account, plants and all photos.</p>
+  <form method="post" action="{{ url_for('account_delete') }}" class="form-stack" data-confirm="Delete your account and all data? This cannot be undone.">{{ csrf_field }}
+    {% if not current_user.is_guest %}<label>Confirm with your password<input type="password" name="password" autocomplete="current-password" required></label>{% endif %}
+    <button class="btn btn-danger" type="submit">Delete my account</button></form></div>
+{% endblock %}

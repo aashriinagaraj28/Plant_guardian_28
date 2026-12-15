@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Overview · Plant Guardian{% endblock %}
+{% block content %}
+<div class="garden-dashboard">
+  <section class="welcome-panel">
+    <div class="welcome-orb orb-one"></div><div class="welcome-orb orb-two"></div>
+    <div class="welcome-copy">
+      <span class="garden-kicker">{{ today.strftime('%A %d %B') }}</span>
+      <h1>Hello, {{ current_user.name }}.</h1>
+      <p>{% if not total %}Your garden is empty. Add your first plant and Plant Guardian will tell you when it needs water.
+         {% elif tasks %}You have {{ tasks|length }} thing{{ '' if tasks|length == 1 else 's' }} to look at today.
+         {% else %}All your plants are up to date. Nothing needs doing today.{% endif %}</p>
+      <div class="welcome-actions">
+        <a class="garden-btn" href="{{ url_for('detection') }}">Scan a plant</a>
+        <a class="garden-text-link" href="{{ url_for('plants') }}">{% if total %}Manage my plants{% else %}Add a plant{% endif %}</a>
+      </div>
+    </div>
+    <div class="welcome-art" aria-hidden="true"><span class="art-leaf leaf-a">❧</span><span class="art-leaf leaf-b">❧</span><span class="art-leaf leaf-c">❧</span><div class="art-pot">✿</div><span class="art-spark">✧</span></div>
+  </section>
+
+  <section class="garden-stats" aria-label="Garden summary">
+    <article class="garden-stat"><div class="garden-stat-top"><span>Plants in your care</span><span class="garden-stat-icon">♧</span></div><strong>{{ total }}</strong><small>In your collection</small></article>
+    <article class="garden-stat"><div class="garden-stat-top"><span>Looking healthy</span><span class="garden-stat-icon">✳</span></div><strong>{{ healthy }}</strong><small>Latest scan 70 or above</small></article>
+    <article class="garden-stat"><div class="garden-stat-top"><span>Need a little love</span><span class="garden-stat-icon warm">♡</span></div><strong>{{ attention }}</strong><small>Latest scan below 70</small></article>
+    <article class="garden-stat"><div class="garden-stat-top"><span>Garden score</span><span class="garden-stat-icon blue">◌</span></div><strong>{% if average is not none %}{{ average }}<small>/100</small>{% else %}—{% endif %}</strong><small>Average of latest scans</small></article>
+  </section>
+
+  <section class="garden-main-grid">
+    <article class="garden-card">
+      <div class="garden-card-heading"><div><h2>Today's care</h2><p>Watering and scan reminders.</p></div></div>
+      {% if tasks %}
+      <ul class="task-list">
+        {% for t in tasks %}
+        <li class="task-row {{ 'urgent' if t.urgent }}">
+          <span class="task-icon" aria-hidden="true">{{ '💧' if t.kind == 'water' else '◎' }}</span>
+          <div class="task-body"><a href="{{ url_for('plant_detail', plant_id=t.plant.id) }}"><b>{{ t.plant.name }}</b></a><small>{{ t.text }}</small></div>
+          {% if t.kind == 'water' %}
+          <form method="post" action="{{ url_for('plant_water', plant_id=t.plant.id) }}">{{ csrf_field }}<input type="hidden" name="back" value="{{ url_for('dashboard') }}"><button class="btn btn-small btn-primary" type="submit">Mark watered</button></form>
+          {% else %}<a class="btn btn-small btn-outline" href="{{ url_for('detection', plant=t.plant.id) }}">Scan</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% elif total %}<div class="garden-empty"><span>✓</span><b>You are all caught up.</b><p>Check back tomorrow or add another plant.</p></div>
+      {% else %}<div class="garden-empty"><span>🌱</span><b>Your green world starts here.</b><p>Add a plant to get a watering schedule.</p><a href="{{ url_for('plants') }}">Add my first plant</a></div>{% endif %}
+    </article>
+
+    <article class="garden-card">
+      <div class="garden-card-heading"><div><h2>Plant health</h2><p>Latest scan score for each plant.</p></div><span class="garden-pill">OUT OF 100</span></div>
+      {% if chart.labels %}<div class="chart" data-chart='{{ chart|tojson }}' role="img" aria-label="Bar chart of the latest health score for each plant"></div>
+      {% else %}<div class="garden-empty"><span>◎</span><b>No scans yet.</b><p>Scan a plant to see its score here.</p><a href="{{ url_for('detection') }}">Scan a plant</a></div>{% endif %}
+    </article>
+  </section>
+
+  <section class="garden-main-grid">
+    <article class="garden-card">
+      <div class="garden-card-heading"><div><h2>My plants</h2><p>Watering status and latest scan.</p></div><a href="{{ url_for('plants') }}">View all</a></div>
+      {% for p in plants[:5] %}
+      <a class="plant-row" href="{{ url_for('plant_detail', plant_id=p.id) }}">
+        <div class="plant-row-thumb">{% if p.thumb %}<img src="{{ p.thumb|img }}" alt="" loading="lazy">{% else %}🪴{% endif %}</div>
+        <div class="plant-row-main"><b>{{ p.name }}</b><span>{{ p.species_name }}{% if p.location %} · {{ p.location }}{% endif %}</span></div>
+        <div class="plant-row-meta"><span class="due due-{{ p.sched.status }}">{{ p.sched_text }}</span><span class="score-tag {{ p.score|score_class }}">{{ p.score if p.score is not none else 'Not scanned' }}</span></div>
+      </a>
+      {% else %}<div class="garden-empty"><p>No plants yet.</p></div>{% endfor %}
+    </article>
+    <article class="garden-card daily-hack">
+      <span class="garden-kicker">TIP FOR TODAY</span><div class="hack-illustration">☀️</div><h2>{{ tip_title }}</h2><p>{{ tip_body }}</p>
+      <div class="hack-bottom"><span>DAILY PLANT HACK</span><a href="{{ url_for('mistakes') }}">More care insights</a></div>
+    </article>
+  </section>
+
+  {% if activity %}
+  <section class="garden-card activity-card">
+    <div class="garden-card-heading"><div><h2>Recent activity</h2></div></div>
+    <ul class="activity-list">{% for a in activity %}
+      <li>{% if a.kind == 'scan' %}<span class="act-icon">◎</span><span>Scanned <b>{{ a.plant or 'an unassigned plant' }}</b> and scored {{ a.value }}/100</span>
+          {% else %}<span class="act-icon">💧</span><span>Watered <b>{{ a.plant }}</b></span>{% endif %}<time>{{ a.at|pretty_date }}</time></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <p class="garden-disclaimer"><b>About the scanner:</b> It measures leaf colours in your photo. It is not a trained disease-detection model and cannot name a disease. Watering schedules come from typical needs for each species and pot size.</p>
+</div>
+{% endblock %}

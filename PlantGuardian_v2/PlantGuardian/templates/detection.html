@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}Plant scan · Plant Guardian{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Plant scan</h1><p>Upload a clear photo of the leaves. You get a score, what was seen and what to check next.</p></div></div>
+<div class="two-col align-start">
+  <div class="panel">
+    <div class="panel-head"><div><h3>Upload a photo</h3><p>Daylight, plain background, leaves filling the frame.</p></div></div>
+    <form method="post" enctype="multipart/form-data" class="form-stack" data-busy data-busy-text="Analysing…">
+      {{ csrf_field }}
+      <label class="upload-zone" for="plantImage"><span class="upload-symbol">↑</span><b id="uploadName">Choose a plant photo</b><small>JPG, PNG or WEBP, up to 10 MB</small><img id="imagePreview" data-preview alt="Preview of the selected photo" hidden></label>
+      <input id="plantImage" class="visually-hidden-input" type="file" name="plant_image" accept="image/png,image/jpeg,image/webp" required>
+      <label>Plant <span class="optional">Optional. Saves the scan to its history</span>
+        <select name="plant_id"><option value="">Not linked to a plant</option>{% for p in plants %}<option value="{{ p.id }}" {{ 'selected' if preselect|string == p.id|string }}>{{ p.name }}</option>{% endfor %}</select></label>
+      <button class="btn btn-primary full" type="submit">Analyse this photo</button>
+    </form>
+  </div>
+  <div class="panel soft-panel">
+    <h3>For the best reading</h3>
+    <ul class="check-list">
+      <li>Photograph the leaves from 20–40 cm away in natural light.</li>
+      <li>Use a plain background. Soil, pots and furniture are ignored, but busy scenes can confuse the colours.</li>
+      <li>Take later scans in similar light so scores can be compared.</li>
+    </ul>
+    <p class="disclaimer">The scanner measures leaf colour. It cannot diagnose diseases, and variegated or naturally yellow plants may score lower than they should.</p>
+  </div>
+</div>
+{% if recent %}
+<div class="panel"><div class="panel-head"><div><h3>Recent scans</h3></div></div>
+  <div class="recent-grid">{% for s in recent %}
+    <a class="recent-item" href="{{ url_for('scan_result', scan_id=s.id) }}">
+      <div class="recent-thumb">{% if s.image_path %}<img src="{{ s.image_path|img }}" alt="" loading="lazy">{% else %}🌿{% endif %}</div>
+      <b>{{ s.plant_name or 'Unlinked scan' }}</b><span class="score-tag {{ s.score|score_class }}">{{ s.score }}/100</span><small>{{ s.created_at|pretty_date }}</small></a>{% endfor %}</div></div>
+{% endif %}
+{% endblock %}

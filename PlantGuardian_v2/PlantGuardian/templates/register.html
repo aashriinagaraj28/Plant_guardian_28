@@ -1,0 +1,13 @@
+{% extends "_auth_base.html" %}{% block title %}Create account · Plant Guardian{% endblock %}
+{% block content %}
+<h2>Create your account</h2>
+<form method="post" class="form-stack" data-busy>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Your name<input name="name" value="{{ name or '' }}" maxlength="60" autocomplete="name" required autofocus></label>
+  <label>Email<input type="email" name="email" value="{{ email or '' }}" autocomplete="email" required></label>
+  <label>Password <span class="optional">At least 8 characters</span><input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+  <label>Confirm password<input type="password" name="confirm" minlength="8" autocomplete="new-password" required></label>
+  <button class="btn btn-primary full" type="submit">Create account</button>
+</form>
+<p class="auth-alt">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+{% endblock %}

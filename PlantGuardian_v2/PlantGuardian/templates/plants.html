@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}My plants · Plant Guardian{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>My plants</h1><p>Each plant gets its own watering schedule based on its species and pot size.</p></div><a class="btn btn-outline" href="{{ url_for('export_csv') }}">Download list (CSV)</a></div>
+<div class="panel">
+  <div class="panel-head"><div><h3>Add a plant</h3><p>Pick a species and we will suggest how often to water it.</p></div></div>
+  <form method="post" class="form-stack" data-busy>
+    {{ csrf_field }}
+    <div class="form-row">
+      <label>Plant name<input name="name" placeholder="e.g. Kitchen pothos" maxlength="60" required></label>
+      <label>Species<select name="species_key">{% for key, label in species_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="form-row">
+      <label>Location <span class="optional">Optional</span><input name="location" placeholder="e.g. Balcony" maxlength="60"></label>
+      <label>Pot size<select name="pot_size"><option>Small</option><option selected>Medium</option><option>Large</option></select></label>
+    </div>
+    <div class="form-row">
+      <label>Last watered <span class="optional">Optional</span><input type="date" name="last_watered" max="{{ today.isoformat() }}"></label>
+      <label>Water every (days) <span class="optional">Leave empty to use the suggestion</span><input type="number" name="water_every" min="1" max="90" inputmode="numeric"></label>
+    </div>
+    <button class="btn btn-primary" type="submit">Add plant</button>
+  </form>
+</div>
+<div class="plant-cards">
+  {% for p in plants %}
+  <a class="panel plant-card plant-link" href="{{ url_for('plant_detail', plant_id=p.id) }}">
+    <div class="plant-thumb big">{% if p.thumb %}<img src="{{ p.thumb|img }}" alt="" loading="lazy">{% else %}🪴{% endif %}</div>
+    <h3>{{ p.name }}</h3><p>{{ p.species_name }}</p><small>{{ p.location or 'No location set' }}</small>
+    <div class="plant-card-bottom"><span class="due due-{{ p.sched.status }}">{{ p.sched_text }}</span><span class="score-tag {{ p.score|score_class }}">{{ p.score if p.score is not none else 'Not scanned' }}</span></div>
+  </a>
+  {% else %}<div class="empty-state panel">No plants yet. Add your first one above.</div>{% endfor %}
+</div>
+{% endblock %}

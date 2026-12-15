@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% block title %}Care insights · Plant Guardian{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Care insights</h1><p>Check your watering routine and look up what a symptom might mean.</p></div></div>
+<div class="two-col align-start">
+  <div class="panel">
+    <div class="panel-head"><div><h3>Is my watering about right?</h3><p>Compare your routine with what the species usually needs.</p></div></div>
+    <form method="post" class="form-stack" data-busy>
+      {{ csrf_field }}
+      <label>Plant<select name="plant_id" id="insPlant"><option value="">A plant I have not saved</option>{% for p in plants %}<option value="{{ p.id }}">{{ p.name }} ({{ p.species_name }})</option>{% endfor %}</select></label>
+      <div class="form-row" id="insCustom">
+        <label>Species<select name="species_key">{% for key, label in species_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+        <label>Pot size<select name="pot_size"><option>Small</option><option selected>Medium</option><option>Large</option></select></label>
+      </div>
+      <label>I water every (days) <span class="optional">Empty = use my logged waterings</span><input type="number" name="your_interval" min="1" max="90" inputmode="numeric"></label>
+      <button class="btn btn-primary" type="submit">Review my routine</button>
+    </form>
+  </div>
+  <div class="panel soft-panel">
+    {% if review %}
+    <span class="risk-chip">{{ review.verdict }}</span>
+    <h3 class="spaced">{{ review.plant or review.species.name }}</h3>
+    <p class="muted">Your interval: every {{ review.interval }} days ({{ review.source }}). Suggested: about every {{ review.recommended }} days.</p>
+    <p>{{ review.advice }}</p>
+    <ul class="check-list">{% for t in review.species.tips %}<li>{{ t }}</li>{% endfor %}</ul>
+    {% else %}
+    <h3>How this works</h3>
+    <p class="muted">Pick a saved plant and leave the interval empty: we average the gaps between your logged waterings. Or type how often you water to check it against the usual range for the species and pot.</p>
+    {% endif %}
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-head"><div><h3>Symptom guide</h3><p>Common signs, likely causes and what to check first.</p></div></div>
+  <div class="symptoms">{% for s in symptoms %}
+    <details><summary>{{ s.title }}</summary>
+      <p class="muted">Possible causes</p><ul class="check-list">{% for c in s.causes %}<li>{{ c }}</li>{% endfor %}</ul>
+      <p><b>Check first:</b> {{ s.check }}</p></details>{% endfor %}</div>
+</div>
+{% endblock %}

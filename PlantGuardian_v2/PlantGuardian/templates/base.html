@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#245b43">
+  <title>{% block title %}Plant Guardian{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/extra.css') }}">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">✿</span><span>plant<span class="brand-light">guardian</span><small>PLANT SURVIVAL SYSTEM</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Main">
+      <a class="{% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><span>▦</span> Overview{% if nav_due %}<em class="nav-badge" title="Plants to water">{{ nav_due }}</em>{% endif %}</a>
+      <a class="{% if request.endpoint in ('plants','plant_detail') %}active{% endif %}" href="{{ url_for('plants') }}"><span>♧</span> My plants</a>
+      <a class="{% if request.endpoint in ('detection','scan_result') %}active{% endif %}" href="{{ url_for('detection') }}"><span>◎</span> Plant scan</a>
+      <a class="{% if request.endpoint == 'recovery' %}active{% endif %}" href="{{ url_for('recovery') }}"><span>↗</span> Recovery tracker</a>
+      <a class="{% if request.endpoint == 'vacation' %}active{% endif %}" href="{{ url_for('vacation') }}"><span>◷</span> Vacation planner</a>
+      <a class="{% if request.endpoint == 'mistakes' %}active{% endif %}" href="{{ url_for('mistakes') }}"><span>⌁</span> Care insights</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <a class="profile profile-link" href="{{ url_for('account') }}"><div class="avatar">{{ current_user.name[:1]|upper }}</div><div><b>{{ current_user.name }}</b><small>{% if current_user.is_guest %}Demo garden{% else %}Account settings{% endif %}</small></div></a>
+      <form method="post" action="{{ url_for('logout') }}" class="logout-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="logout-btn" type="submit">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="main-area" id="main">
+    <header class="topbar"><button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" type="button">☰</button><div><span class="eyebrow">YOUR PERSONAL PLANT COMPANION</span><div class="top-title">Plant care, made thoughtful.</div></div><div class="top-right"><span class="status-dot"></span> {{ today.strftime('%a %d %b') }}</div></header>
+    <section class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>{% endfor %}
+      {% endwith %}
+      {% if current_user and current_user.is_guest %}<div class="flash guest-note">You are in a demo garden that is deleted after a few days. <a href="{{ url_for('account') }}">Keep your plants by creating an account</a> or sign out and register.</div>{% endif %}
+      {% block content %}{% endblock %}
+      <footer>PLANT GUARDIAN <span>•</span> Plant care, made thoughtful</footer>
+    </section>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body></html>

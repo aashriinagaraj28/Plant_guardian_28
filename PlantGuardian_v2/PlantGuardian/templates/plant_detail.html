@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block title %}{{ plant.name }} · Plant Guardian{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="back-link" href="{{ url_for('plants') }}">← All plants</a><h1>{{ plant.name }}</h1><p>{{ sp.name }}{% if plant.location %} · {{ plant.location }}{% endif %} · {{ plant.pot_size }} pot</p></div>
+  <div class="heading-actions"><a class="btn btn-outline" href="{{ url_for('detection', plant=plant.id) }}">Scan this plant</a></div></div>
+
+<div class="two-col align-start">
+  <div class="panel">
+    <div class="panel-head"><div><h3>Watering</h3><p>Every {{ plant.sched.interval }} days{% if plant.water_every %} (your setting){% else %} (suggested for this species and pot){% endif %}.</p></div><span class="due due-{{ plant.sched.status }}">{{ plant.sched_text }}</span></div>
+    <p class="muted">Next watering: <b>{{ plant.sched.due.strftime('%A %d %B') }}</b>{% if plant.last_watered %} · last watered {{ plant.last_watered|pretty_date }}{% endif %}</p>
+    <form method="post" action="{{ url_for('plant_water', plant_id=plant.id) }}" class="inline-form">{{ csrf_field }}<input type="hidden" name="back" value="{{ url_for('plant_detail', plant_id=plant.id) }}">
+      <label>Watered on<input type="date" name="watered_on" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}"></label>
+      <button class="btn btn-primary" type="submit">Mark watered</button></form>
+    {% if waterings %}<details class="log"><summary>Watering history ({{ waterings|length }})</summary><ul>{% for w in waterings %}<li>{{ w.watered_on|pretty_date }}</li>{% endfor %}</ul></details>{% endif %}
+  </div>
+  <div class="panel soft-panel">
+    <h3>Care profile</h3>
+    <dl class="profile-list">
+      <dt>Light</dt><dd>{{ sp.light }}</dd>
+      <dt>Humidity</dt><dd>{{ sp.humidity }}</dd>
+      <dt>Pets</dt><dd>{% if sp.pets_toxic is none %}Check before you buy{% elif sp.pets_toxic %}Can be harmful to cats and dogs if eaten{% else %}Generally considered non-toxic{% endif %}</dd>
+    </dl>
+    <ul class="check-list">{% for t in sp.tips %}<li>{{ t }}</li>{% endfor %}</ul>
+    <p class="muted">General guidance for the species. Your light, pot and season can change what works.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div><h3>Health over time</h3><p>Scan scores for this plant.</p></div></div>
+  {% if chart.labels|length >= 2 %}<div class="chart" data-chart='{{ chart|tojson }}' role="img" aria-label="Line chart of this plant's scan scores over time"></div>
+  {% elif scans %}<p class="muted">One scan so far. Scan again in a couple of weeks to see a trend.</p>
+  {% else %}<div class="empty-state">No scans yet. <a href="{{ url_for('detection', plant=plant.id) }}">Scan this plant</a> to start its health history.</div>{% endif %}
+  {% if scans %}
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Result</th><th>Score</th><th></th></tr></thead><tbody>
+    {% for s in scans %}<tr><td>{{ s.created_at|pretty_date }}</td><td>{{ s.condition_label }}</td><td><span class="score-tag {{ s.score|score_class }}">{{ s.score }}</span></td><td><a href="{{ url_for('scan_result', scan_id=s.id) }}">View</a></td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-head"><div><h3>Edit details</h3></div></div>
+  <form method="post" action="{{ url_for('plant_edit', plant_id=plant.id) }}" class="form-stack" data-busy>
+    {{ csrf_field }}
+    <div class="form-row"><label>Name<input name="name" value="{{ plant.name }}" maxlength="60" required></label>
+      <label>Species<select name="species_key">{% for key, label in species_choices %}<option value="{{ key }}" {{ 'selected' if key == plant.species_key }}>{{ label }}</option>{% endfor %}</select></label></div>
+    <div class="form-row"><label>Location<input name="location" value="{{ plant.location }}" maxlength="60"></label>
+      <label>Pot size<select name="pot_size">{% for s in ['Small','Medium','Large'] %}<option {{ 'selected' if s == plant.pot_size }}>{{ s }}</option>{% endfor %}</select></label></div>
+    <label>Water every (days) <span class="optional">Empty = suggested {{ plant.sched.recommended }}</span><input type="number" name="water_every" min="1" max="90" value="{{ plant.water_every or '' }}"></label>
+    <label>Notes<textarea name="notes" rows="3" maxlength="500">{{ plant.notes }}</textarea></label>
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+  <form method="post" action="{{ url_for('plant_delete', plant_id=plant.id) }}" data-confirm="Remove {{ plant.name }} and all its scans and photos? This cannot be undone.">{{ csrf_field }}<button class="delete-link" type="submit">Remove this plant and its history</button></form>
+</div>
+{% endblock %}

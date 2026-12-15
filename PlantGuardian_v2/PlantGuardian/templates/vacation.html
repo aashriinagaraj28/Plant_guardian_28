@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block title %}Vacation planner · Plant Guardian{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Vacation planner</h1><p>Get a dated checklist for keeping a plant alive while you are away.</p></div>{% if plan %}<button class="btn btn-outline" type="button" data-print>Print this plan</button>{% endif %}</div>
+{% if plan %}
+<div class="panel plan-panel">
+  <div class="plan-highlight">
+    <span class="risk-chip">{{ plan.level }}</span>
+    <h2>{{ plan.plant_name }}: {{ plan.days }} days away</h2>
+    <p><b>Suggested approach:</b> {{ plan.method }}.</p>
+    <p class="muted">This plant usually needs water about every {{ plan.interval }} days, so a {{ plan.days }}-day trip is about {{ plan.ratio }} watering cycles.</p>
+  </div>
+  <div class="two-col align-start">
+    <div><h3>Dated checklist</h3>
+      <ol class="timeline">{% for d, t in plan.timeline %}<li><time datetime="{{ d }}">{{ d|pretty_date }}</time><span>{{ t }}</span></li>{% endfor %}</ol></div>
+    <div><h3>How to prepare</h3><ul class="check-list">{% for s in plan.steps %}<li>{{ s }}</li>{% endfor %}</ul></div>
+  </div>
+  <p class="disclaimer">{{ plan.note }}</p>
+  <form method="post" action="{{ url_for('vacation_delete', rid=plan.id) }}" data-confirm="Delete this plan?" class="no-print">{{ csrf_field }}<button class="delete-link" type="submit">Delete this plan</button></form>
+</div>
+{% endif %}
+<div class="panel no-print">
+  <div class="panel-head"><div><h3>{{ 'Plan another trip' if plan else 'Plan a trip' }}</h3></div></div>
+  <form method="post" class="form-stack" data-busy>
+    {{ csrf_field }}
+    <label>Which plant?
+      <select name="plant_id" id="vacPlant"><option value="">A plant I have not saved</option>{% for p in plants %}<option value="{{ p.id }}">{{ p.name }} ({{ p.species_name }})</option>{% endfor %}</select></label>
+    <div class="form-row" id="vacCustom">
+      <label>Species<select name="species_key">{% for key, label in species_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+      <label>Pot size<select name="pot_size"><option>Small</option><option selected>Medium</option><option>Large</option></select></label>
+    </div>
+    <div class="form-row">
+      <label>Leaving on<input type="date" name="depart_on" value="{{ default_depart }}" required></label>
+      <label>Days away<input type="number" name="days_away" min="1" max="90" value="7" required inputmode="numeric"></label>
+    </div>
+    <button class="btn btn-primary" type="submit">Create plan</button>
+  </form>
+</div>
+{% if history %}<div class="panel no-print"><h3>Recent plans</h3><ul class="plain-list">{% for h in history %}<li><a href="{{ url_for('vacation', id=h.id) }}">{{ h.plant_name }} · {{ h.days_away }} days</a> <small>{{ h.created_at|pretty_date }}</small></li>{% endfor %}</ul></div>{% endif %}
+{% endblock %}
